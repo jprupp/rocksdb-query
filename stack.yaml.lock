@@ -5,16 +5,12 @@
 
 packages:
 - completed:
-    commit: 91758715ca515cfa630b9aa266818cd1dfd1ed6a
-    git: https://github.com/jprupp/rocksdb-haskell.git
-    name: rocksdb-haskell-jprupp
+    hackage: rocksdb-haskell-jprupp-2.8.0@sha256:3b864483e8c3b343e52c379f102d89b1bd99e75c34c689889624d0e10ef6eee2,2475
     pantry-tree:
-      sha256: dafce4d87ccc501f61f271637b6398df299765ca69dcf7027b7dc7dba451d444
-      size: 1451
-    version: 2.8.0
+      sha256: 4abd30edc4fcbde8255664e9a4a26f6e343b88457013cc0af59c259e153719b1
+      size: 1021
   original:
-    commit: 91758715ca515cfa630b9aa266818cd1dfd1ed6a
-    git: https://github.com/jprupp/rocksdb-haskell.git
+    hackage: rocksdb-haskell-jprupp-2.8.0
 snapshots:
 - completed:
     sha256: 2c234e9f6c9b52dbbd8e0c369dd55e275f1c143474d4a984a000588d37306e2c
