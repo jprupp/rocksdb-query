@@ -1,5 +1,5 @@
 name:                rocksdb-query
-version:             0.6.1
+version:             0.7.0
 github:              jprupp/rocksdb-query
 license:             MIT
 license-file:        LICENSE
@@ -18,23 +18,28 @@ description:         Please see the README on GitHub at <https://github.com/jpru
 dependencies:
   - base >= 4.7 && < 5
   - cereal
-  - rocksdb-haskell-jprupp >= 2.3.0
+  - rocksdb-haskell-jprupp >= 2.8.0
 
 library:
   source-dirs: src
   dependencies:
     - bytestring
     - conduit
+    - data-default
 
 tests:
   rocksdb-query-test:
     main:                Spec.hs
     source-dirs:         test
+    # A stack of 1 MiB at most (-K1m): a query whose stack grows with its
+    # result fails the tests of long lists instead of only being slow.
     ghc-options:
       - -threaded
       - -rtsopts
-      - -with-rtsopts=-N
+      - '"-with-rtsopts=-N -K1m"'
     dependencies:
+      - bytestring
+      - conduit
       - data-default
       - rocksdb-query
       - hspec

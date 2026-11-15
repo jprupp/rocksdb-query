@@ -118,8 +118,8 @@ The package is in Stackage nightly snapshots. Otherwise add it to `stack.yaml`:
 
 ```yaml
 extra-deps:
-  - rocksdb-query-0.6.1
-  - rocksdb-haskell-jprupp-2.6.1
+  - rocksdb-query-0.7.0
+  - rocksdb-haskell-jprupp-2.8.0
 ```
 
 ## Quick start
@@ -308,10 +308,11 @@ writeBatch db [insertOp k1 v1, insertOp k2 v2, deleteOp k3]
 | Function            | Returns                                      |
 | ------------------- | -------------------------------------------- |
 | `matchingAsList`    | every match, as a list                       |
-| `firstMatching`     | the first match                              |
+| `firstMatching`     | the first match, reading that entry only     |
 | `matching`          | every match, as a conduit, on your iterator  |
 
-The conduit version reads lazily, so it suits prefixes with many matches:
+The conduit version reads as its consumer asks, so it suits prefixes with
+many matches, and consumers that stop early:
 
 ```haskell
 import Conduit
@@ -320,6 +321,38 @@ import Database.RocksDB (withIter)
 total <- withIter db $ \it ->
   runConduit $ matching it (OrderKeyS 1) .| mapC (qty . snd) .| sumC
 ```
+
+### How a prefix is read
+
+Moving a RocksDB iterator is a foreign call that may wait for the disk, and
+Haskell pays for each such call: the thread gives up its capability and has
+to get one back, which under load means waiting for one. So a prefix is not
+read one entry per call, but in chunks, with `iterChunk` of
+rocksdb-haskell-jprupp:
+
+- **Lists** read up to 256 entries, or a megabyte of them, per call. More
+  per call gains nothing that can be measured; the megabyte keeps large
+  values from being held 256 at a time.
+- **Conduits** read 16 entries first, then four times as many with each
+  chunk, up to the same 256. A consumer that takes three entries makes the
+  database read 16; one that takes thousands is soon at full size. When the
+  consumer stops, the iterator is past what was read ahead, not on the last
+  entry yielded.
+- **`firstMatching`** and its variants read one entry and move nowhere.
+
+The lists are also built without using stack for each entry. Seconds to read
+a list with `matchingAsList`, on four cores, before and after both changes:
+
+| Entries | Threads | 0.6.1 | 0.7.0 |
+| ------- | ------- | ----- | ----- |
+| 2,000   | 1       | 0.005 | 0.001 |
+| 2,000   | 16      | 0.048 | 0.006 |
+| 200,000 | 1       | 0.54  | 0.12  |
+| 200,000 | 16      | 4.8   | 0.92  |
+
+If RocksDB fails to read, with a corrupt block for instance, the queries
+throw an `IOError`. They do not return what they had as if the data ended
+there.
 
 ### Pagination
 
@@ -388,6 +421,9 @@ With `stack --nix`, the `nix` section of `stack.yaml` provides RocksDB.
 `rocksdb-query.cabal`, which [hpack](https://github.com/sol/hpack) generates.
 
 The tests are in `test/Spec.hs` and use [hspec](https://hspec.github.io/).
+They run with a stack of at most 1 MiB, so that a query whose stack grows
+with its result fails on the lists of a hundred thousand records instead of
+only being slow.
 
 ### Contributing
 

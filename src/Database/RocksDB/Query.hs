@@ -70,6 +70,17 @@
 -- full keys, and returns every entry whose key starts with that prefix. See
 -- 'matching' for an example.
 --
+-- = How a prefix is read
+--
+-- A prefix query reads the database in chunks: up to 256 entries, or a
+-- megabyte of them, from one call into RocksDB. Moving an iterator is a
+-- foreign call that may wait for the disk, and Haskell pays for each such
+-- call, so one call per entry made long lists slow, and slower still when
+-- many threads read at once. The list functions read whole chunks from the
+-- start. The conduits start with 16 entries and grow, so that a consumer who
+-- stops early has not made the database read much more than it took. The
+-- functions that return the first match read one entry and no more.
+--
 -- = Decoding errors
 --
 -- If a stored key or value cannot be decoded, these functions call 'error'.
@@ -80,11 +91,50 @@
 --
 -- Functions ending in @CF@ act on a given column family. The others act on the
 -- default column family.
-module Database.RocksDB.Query where
+module Database.RocksDB.Query
+  ( -- * Schema
+    Key,
+    KeyValue,
+
+    -- * Reading and writing
+    retrieve,
+    retrieveCF,
+    insert,
+    insertCF,
+    remove,
+    removeCF,
+
+    -- * Batches
+    insertOp,
+    insertOpCF,
+    deleteOp,
+    deleteOpCF,
+    writeBatch,
+
+    -- * Prefix queries
+    matchingAsList,
+    matchingAsListCF,
+    matchingSkipAsList,
+    matchingSkipAsListCF,
+    firstMatching,
+    firstMatchingCF,
+    firstMatchingSkip,
+    firstMatchingSkipCF,
+    matching,
+    matchingSkip,
+
+    -- * Internal
+    retrieveCommon,
+    matchRecursiveList,
+    matchRecursive,
+  )
+where
 
 import Conduit
 import Control.Monad
 import Data.ByteString qualified as B
+import Data.ByteString.Char8 qualified as C
+import Data.Default (def)
 import Data.Serialize as S
 import Database.RocksDB as R
 
@@ -143,31 +193,91 @@ retrieveCommon db mcf key =
       Just cf -> R.getCF db cf (encode key)
       Nothing -> R.get db (encode key)
 
+-- | The most entries that a prefix query reads from the database in one
+-- call.
+--
+-- An iterator moves in a foreign call that may wait for the disk, and such a
+-- call has a cost of its own in Haskell: the thread gives up its capability
+-- and has to get one back. Reading one entry per call, a long list paid that
+-- once for every entry. At 256 entries per call the cost is spread so thin
+-- that a larger number gains nothing that the benchmark of
+-- @rocksdb-haskell-jprupp@ can measure, while it would make a consumer that
+-- stops early read more entries that it does not want.
+chunkMost :: Int
+chunkMost = 256
+
+-- | The entries that a conduit reads in its first call. Each call after it
+-- reads four times as many, up to 'chunkMost'.
+--
+-- A conduit does not know how much its consumer will take. Starting small
+-- means that one who takes a few entries makes the database read 16 and not
+-- 256; growing fast means that one who takes thousands is at full size
+-- from the third call on.
+chunkFirst :: Int
+chunkFirst = 16
+
+-- | The most bytes of keys and values that a prefix query reads in one call,
+-- 1 MiB. One entry is always read, whatever its size.
+--
+-- It bounds the memory that a query holds beyond its result. A chunk is in
+-- memory twice for a moment, as the bytes read and as the values decoded
+-- from them, and 256 values can be of any size: without this limit, 256
+-- values of a megabyte would be read at once to yield the first.
+chunkBytesMost :: Int
+chunkBytesMost = 1024 * 1024
+
+-- | The chunk of so many entries, at most, whose keys start with the given
+-- bytes.
+chunkOf :: B.ByteString -> Int -> ChunkConfig
+chunkOf prefix n =
+  def
+    { chunkPrefix = prefix,
+      chunkEntries = n,
+      chunkBytes = chunkBytesMost
+    }
+
+-- | Decode an entry read from the database. Calls 'error' if the key or the
+-- value cannot be decoded, when the action runs and not when its result is
+-- looked at.
+decodeEntry ::
+  (Serialize key, Serialize value) =>
+  (B.ByteString, B.ByteString) ->
+  IO (key, value)
+decodeEntry (key_bytes, value_bytes) = do
+  key <- either error return (decode key_bytes)
+  value <- either error return (decode value_bytes)
+  return (key, value)
+
 -- | Internal function to collect, from the current position of the iterator,
 -- every entry whose key starts with the encoding of the given key. Stops at the
 -- first entry that does not match.
+--
+-- It reads 256 entries at a time, and keeps what it has read in an argument
+-- of its loop, so that the stack does not grow with the list.
+-- That matters for more than memory: the run-time system walks the stack of
+-- a thread at every foreign call that may block, so a loop that left a frame
+-- there for each entry got slower with every entry it read.
 matchRecursiveList ::
   (KeyValue key value, Serialize key, Serialize value) =>
   key ->
   Iterator ->
   IO [(key, value)]
-matchRecursiveList base it = go
+matchRecursiveList base it = go []
   where
-    go =
-      iterEntry it >>= \case
-        Nothing -> return []
-        Just (key_bytes, value_bytes) ->
-          if base_bytes `B.isPrefixOf` key_bytes
-            then do
-              key <- either error return (decode key_bytes)
-              value <- either error return (decode value_bytes)
-              iterNext it
-              ((key, value) :) <$> go
-            else return []
-    base_bytes = encode base
+    go acc = do
+      (entries, more) <- iterChunk it chunk
+      acc' <- foldM (\done entry -> (: done) <$> decodeEntry entry) acc entries
+      if more then go acc' else return (reverse acc')
+    chunk = chunkOf (encode base) chunkMost
 
 -- | Internal function for recursively matching a key. Like
 -- 'matchRecursiveList', but streams the entries through a conduit.
+--
+-- It reads a chunk, yields its entries one by one, and reads the next chunk
+-- only when the consumer asks for more: nothing is read for a consumer that
+-- has stopped. The chunks start at 16 entries and grow to 256. An entry is
+-- decoded when it is its turn to be yielded, so an entry that cannot be
+-- decoded is an error only for a consumer that gets as far as it.
 matchRecursive ::
   ( KeyValue key value,
     Serialize key,
@@ -176,19 +286,34 @@ matchRecursive ::
   key ->
   Iterator ->
   ConduitT i (key, value) IO ()
-matchRecursive base it = go
+matchRecursive base it = go chunkFirst
   where
-    go =
-      liftIO (iterEntry it) >>= \case
-        Nothing -> return ()
-        Just (key_bytes, value_bytes) ->
-          when (base_bytes `B.isPrefixOf` key_bytes) $ do
-            key <- either error return (decode key_bytes)
-            value <- either error return (decode value_bytes)
-            yield (key, value)
-            liftIO (iterNext it)
-            go
+    go n = do
+      (entries, more) <- liftIO (iterChunk it (chunkOf base_bytes n))
+      forM_ entries (liftIO . decodeEntry >=> yield)
+      when more $ go (min chunkMost (n * 4))
     base_bytes = encode base
+
+-- | Internal function to read the entry that the iterator is on, if its key
+-- starts with the encoding of the given key.
+--
+-- It reads the one entry in place, with no call that moves the iterator: a
+-- chunk would read on past the entry that is wanted.
+matchFirst ::
+  (KeyValue key value, Serialize key, Serialize value) =>
+  key ->
+  Iterator ->
+  IO (Maybe (key, value))
+matchFirst base it =
+  iterEntry it >>= \case
+    Just entry
+      | encode base `B.isPrefixOf` fst entry -> Just <$> decodeEntry entry
+      | otherwise -> return Nothing
+    Nothing -> do
+      -- no entry here: the end of the data, unless the iterator says that
+      -- it could not read
+      iterGetError it >>= mapM_ (ioError . userError . ("firstMatching: " <>) . C.unpack)
+      return Nothing
 
 -- | Pass a short key to filter all the elements whose key prefix match it. Use
 -- a sum type for keys that allows to create a version of the key that
@@ -209,7 +334,7 @@ matchRecursive base it = go
 -- >     -- (FullKey "hello" "world","despite all my rage")
 --
 -- In this example the @ShortKey@ is serialized to the prefix of the only
--- element in the database, which is then returned. Since the 'get' function of
+-- element in the database, which is then returned. Since the 'S.get' function of
 -- the 'Serialize' instance for @MyKey@ only understands how to deserialize a
 -- @FullKey@, then that is what is returned.
 --
@@ -220,8 +345,15 @@ matchRecursive base it = go
 -- themselves.
 --
 -- The conduit version exists for sets too large to hold in memory, and for
--- consumers that stop early: only the entries that are actually consumed are read
--- from the database.
+-- consumers that stop early. It reads the database in chunks, a little ahead
+-- of its consumer: 16 entries at first, then four times as many with each
+-- chunk, up to 256 entries or a megabyte. So a consumer that takes three
+-- entries makes the database read 16, and one that takes thousands costs a
+-- call into RocksDB for every 256 and not for each. Do not rely on where the
+-- iterator is when the consumer stops: it is past the entries read ahead.
+--
+-- Throws an 'IOError' if RocksDB fails to read, where a short result would
+-- otherwise look like the end of the data.
 matching ::
   ( KeyValue key value,
     Serialize key,
@@ -326,6 +458,10 @@ writeBatch = write
 
 -- | Like 'matching' but return the first element only, or 'Nothing' if no key
 -- starts with the prefix. Opens and closes its own iterator.
+--
+-- It reads that one entry and no further: a seek, and the entry under the
+-- iterator. Use it, and not the head of a list or of a conduit, when one
+-- entry is all that is wanted.
 firstMatching ::
   ( KeyValue key value,
     Serialize key,
@@ -335,7 +471,9 @@ firstMatching ::
   key ->
   IO (Maybe (key, value))
 firstMatching db base =
-  withIter db $ \it -> runConduit $ matching it base .| headC
+  withIter db $ \it -> do
+    iterSeek it (encode base)
+    matchFirst base it
 
 -- | Like 'firstMatching', but read from the given column family.
 firstMatchingCF ::
@@ -348,7 +486,9 @@ firstMatchingCF ::
   key ->
   IO (Maybe (key, value))
 firstMatchingCF db cf base =
-  withIterCF db cf $ \it -> runConduit $ matching it base .| headC
+  withIterCF db cf $ \it -> do
+    iterSeek it (encode base)
+    matchFirst base it
 
 -- | Like 'matchingSkip', but return the first element only. Opens and closes
 -- its own iterator.
@@ -362,9 +502,9 @@ firstMatchingSkip ::
   key ->
   IO (Maybe (key, value))
 firstMatchingSkip db base start =
-  withIter db $ \it ->
-    runConduit $
-      matchingSkip it base start .| headC
+  withIter db $ \it -> do
+    iterSeek it (encode start)
+    matchFirst base it
 
 -- | Like 'firstMatchingSkip', but read from the given column family.
 firstMatchingSkipCF ::
@@ -378,13 +518,17 @@ firstMatchingSkipCF ::
   key ->
   IO (Maybe (key, value))
 firstMatchingSkipCF db cf base start =
-  withIterCF db cf $ \it ->
-    runConduit $
-      matchingSkip it base start .| headC
+  withIterCF db cf $ \it -> do
+    iterSeek it (encode start)
+    matchFirst base it
 
 -- | Like 'matching' but return a list. Opens and closes its own iterator. All
 -- matching entries are loaded into memory, so use 'matching' for prefixes that
 -- may match many entries.
+--
+-- The list is complete when the function returns: nothing of it is read
+-- lazily, so the iterator can be closed. It is read in chunks of 256 entries
+-- or a megabyte, and the time it takes grows in step with its length.
 matchingAsList ::
   ( KeyValue key value,
     Serialize key,

@@ -1,6 +1,8 @@
 resolver: nightly-2026-11-07
 extra-deps:
-  - rocksdb-haskell-jprupp-2.6.1
+  # rocksdb-haskell: not on Hackage yet; back to a version at the next release
+  - git: https://github.com/jprupp/rocksdb-haskell.git
+    commit: 91758715ca515cfa630b9aa266818cd1dfd1ed6a
 nix:
   packages:
     - rocksdb
