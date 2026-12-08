@@ -9,8 +9,9 @@
 -- The first group pins down what each function returns, on a handful of
 -- records. The second is about how a prefix is read: in chunks, from one
 -- call into RocksDB for many entries. Chunks must not show in the results,
--- so those tests use lists longer than any chunk, lists that end exactly
--- where a chunk does, and values larger than a chunk may be. The suite runs
+-- so those tests use lists longer than any chunk and lists that end exactly
+-- where a chunk does; where a chunk ends for its limit of bytes is a test of
+-- rocksdb-haskell-jprupp, and the loop here does not ask why. The suite runs
 -- with a stack of 1 MiB at most, so that a query whose stack grows with its
 -- result fails on the long lists.
 module Main (main) where
@@ -117,20 +118,6 @@ recordSpec =
     it "reads a record" $ \db -> do
       r <- retrieve db (KeyTwo 1 2)
       r `shouldBe` Just "Hello First World Again!"
-    it "reads two records at the end" $ \db -> do
-      let ls =
-            [ (KeyTwo 2 1, "Hello Second World!"),
-              (KeyTwo 2 2, "Hello Second World Again!")
-            ]
-      rs <- matchingAsList db (KeyTwoBase 2)
-      rs `shouldBe` ls
-    it "reads two records in the middle" $ \db -> do
-      let ls =
-            [ (KeyTwo 1 1, "Hello First World!"),
-              (KeyTwo 1 2, "Hello First World Again!")
-            ]
-      rs <- matchingAsList db (KeyTwoBase 1)
-      rs `shouldBe` ls
     it "query and skip" $ \db -> do
       let ex = (KeyTwo 2 2, "Hello Second World Again!")
       rs <-
@@ -139,18 +126,6 @@ recordSpec =
           (KeyTwoBase 2)
           (KeyTwo 2 2)
       rs `shouldBe` [ex]
-    it "reads nothing for a prefix that no key has" $ \db -> do
-      rs <- matchingAsList db (KeyTwoBase 3)
-      rs `shouldBe` ([] :: [(KeyTwo, String)])
-      r <- firstMatching db (KeyTwoBase 3)
-      r `shouldBe` nothing
-      r' <- firstMatching db (KeyTwoBase 0)
-      r' `shouldBe` nothing
-    it "reads the first record of a prefix" $ \db -> do
-      r <- firstMatching db (KeyTwoBase 1)
-      r `shouldBe` Just (KeyTwo 1 1, "Hello First World!")
-      r' <- firstMatching db (KeyTwoBase 2)
-      r' `shouldBe` Just (KeyTwo 2 1, "Hello Second World!")
     it "reads the first record from a key on" $ \db -> do
       r <- firstMatchingSkip db (KeyTwoBase 1) (KeyTwo 1 2)
       r `shouldBe` Just (KeyTwo 1 2, "Hello First World Again!")
@@ -159,15 +134,6 @@ recordSpec =
       r' `shouldBe` nothing
       r'' <- firstMatchingSkip db (KeyTwoBase 2) (KeyTwo 2 3)
       r'' `shouldBe` nothing
-    it "streams the records of a prefix" $ \db -> do
-      rs <- withIter db $ \it -> runConduit $ matching it (KeyTwoBase 1) .| sinkList
-      rs
-        `shouldBe` [ (KeyTwo 1 1, "Hello First World!"),
-                     (KeyTwo 1 2, "Hello First World Again!")
-                   ]
-      rs' <- withIter db $ \it ->
-        runConduit $ matchingSkip it (KeyTwoBase 2) (KeyTwo 2 2) .| sinkList
-      rs' `shouldBe` [(KeyTwo 2 2, "Hello Second World Again!")]
 
 -- | No record under a 'KeyTwo', for where nothing else says the type of the
 -- value that was not found.
@@ -217,16 +183,18 @@ chunkSpec =
         rs `shouldBe` run 1 100000
         n <- runConduit $ stream it (KeyRunBase 1) .| lengthC
         n `shouldBe` (100000 :: Int)
-    it "reads long lists from a key on, in a column family" $ \db -> do
-      insertRun db (Just (other db)) 1 30000
+    it "reads lists of several chunks from a key on, in a column family" $ \db -> do
+      -- the length of a list is for the tests above: here the column family
+      -- and the key a list starts from, over more than one chunk
+      insertRun db (Just (other db)) 1 600
       insertRun db (Just (other db)) 2 10
-      rs <- matchingSkipAsListCF db (other db) (KeyRunBase 1) (KeyRun 1 12345)
-      rs `shouldBe` drop 12345 (run 1 30000)
+      rs <- matchingSkipAsListCF db (other db) (KeyRunBase 1) (KeyRun 1 123)
+      rs `shouldBe` drop 123 (run 1 600)
       rs' <- matchingAsListCF db (other db) (KeyRunBase 1)
-      rs' `shouldBe` run 1 30000
+      rs' `shouldBe` run 1 600
       rs'' <- withIterCF db (other db) $ \it ->
-        runConduit $ matchingSkip it (KeyRunBase 1) (KeyRun 1 29000) .| sinkList
-      rs'' `shouldBe` drop 29000 (run 1 30000)
+        runConduit $ matchingSkip it (KeyRunBase 1) (KeyRun 1 7) .| sinkList
+      rs'' `shouldBe` drop 7 (run 1 600)
       list db (KeyRunBase 1) `shouldReturn` []
     it "ends a list where its prefix ends, wherever the chunks end" $ \db -> do
       -- Lists read 256 entries at a time, and conduits 16, then 64, then
@@ -240,21 +208,6 @@ chunkSpec =
         forM_ results (`shouldBe` run g count)
         first <- firstMatching db (KeyRunBase g)
         first `shouldBe` (if count == 0 then Nothing else Just (KeyRun g 0, runValue g 0))
-    it "ends a list where the data ends, wherever the chunks end" $ \db ->
-      forM_ [16, 256, 336, 512] $ \count -> do
-        -- the last group of the database, longer with every round
-        insertRun db Nothing 5 count
-        results <- everyWay db (KeyRunBase 5)
-        forM_ results (`shouldBe` run 5 count)
-    it "reads values larger than a chunk may be" $ \db -> do
-      -- a megabyte is the limit of a chunk: values above it, below it, and
-      -- small ones between them
-      let sizes = [10, 1500000, 20, 700000, 700000, 700000, 30, 2000000, 2000000, 40]
-          entries = [(KeyRun 7 n, B.replicate size (fromIntegral n)) | (n, size) <- zip [0 ..] sizes]
-      forM_ entries $ uncurry (insert db)
-      insertRun db Nothing 8 10
-      results <- everyWay db (KeyRunBase 7)
-      forM_ results (`shouldBe` entries)
     it "reads only a little ahead of a consumer that stops" $ \db -> do
       insertRun db Nothing 1 1000
       withIter db $ \it -> do

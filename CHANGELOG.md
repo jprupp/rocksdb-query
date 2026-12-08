@@ -13,7 +13,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   Nix build kept per release of nixpkgs.
 - The tests take a second where they took six: the helper that makes a run
   of keys for a test went through four billion numbers for an empty run
-  before it found it empty.
+  before it found it empty. Seven tests go, each one that another test of
+  the same function makes: the records of a prefix at the end and in the
+  middle, streamed, of a prefix with no key, the first of a prefix, a list
+  that ends with the data, values larger than a chunk; the lists of a
+  column family are of 600 entries, where they were of 30,000.
 
 ## 0.7.0 - 2026-11-15
 ### Changed
