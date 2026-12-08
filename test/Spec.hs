@@ -178,9 +178,11 @@ nothing = Nothing
 runValue :: Word32 -> Word32 -> ByteString
 runValue g n = encode (g * 1000003 + n)
 
--- | The entries of a run of so many keys in a group, in order.
+-- | The entries of a run of so many keys in a group, in order. The test of
+-- an empty run comes first: @count - 1@ of a count of zero is the largest
+-- 'Word32', four billion numbers to go through.
 run :: Word32 -> Word32 -> [(KeyRun, ByteString)]
-run g count = [(KeyRun g n, runValue g n) | n <- [0 .. count - 1], count > 0]
+run g count = [(KeyRun g n, runValue g n) | count > 0, n <- [0 .. count - 1]]
 
 -- | Write a run to a column family, or to the default one.
 insertRun :: DB -> Maybe ColumnFamily -> Word32 -> Word32 -> IO ()

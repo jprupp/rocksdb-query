@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   [jprupp/tools](https://github.com/jprupp/tools), with the check of
   `stack.yaml` for local paths (`check-stack-paths`) and the cache of the
   Nix build kept per release of nixpkgs.
+- The tests take a second where they took six: the helper that makes a run
+  of keys for a test went through four billion numbers for an empty run
+  before it found it empty.
 
 ## 0.7.0 - 2026-11-15
 ### Changed
