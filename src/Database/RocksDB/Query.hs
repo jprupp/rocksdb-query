@@ -334,7 +334,7 @@ matchFirst base it =
 -- >     -- (FullKey "hello" "world","despite all my rage")
 --
 -- In this example the @ShortKey@ is serialized to the prefix of the only
--- element in the database, which is then returned. Since the 'S.get' function of
+-- element in the database, which is then returned. Since the @get@ function of
 -- the 'Serialize' instance for @MyKey@ only understands how to deserialize a
 -- @FullKey@, then that is what is returned.
 --
