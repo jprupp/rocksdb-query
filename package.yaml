@@ -28,7 +28,7 @@ library:
     - data-default
 
 tests:
-  rocksdb-query-test:
+  spec:
     main:                Spec.hs
     source-dirs:         test
     # A stack of 1 MiB at most (-K1m): a query whose stack grows with its

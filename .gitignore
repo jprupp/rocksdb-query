@@ -1,2 +1,4 @@
 .stack-work/
 *~
+.haskell-dev/
+.stack-work-docs/
