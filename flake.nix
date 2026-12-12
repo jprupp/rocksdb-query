@@ -35,10 +35,10 @@
               # stack.yaml's extra-deps
               rocksdb-haskell-jprupp = hl.dontCheck (hackage "rocksdb-haskell-jprupp" "2.8.0"
                 "sha256-UrspKGzTQ29cgUEu1ww16EL5QxnFecpjRYSO7SLW8do=");
-              # Tests off: they run outside Nix (haskell-dev). The source
-              # is only what the build reads, so that a change of the
-              # README builds nothing.
-              rocksdb-query = hl.dontCheck (final.callCabal2nix "rocksdb-query" librarySource c);
+              # Nix runs the tests of the package in its build (doCheck, the
+              # default of nixpkgs). The source is only what the build and the
+              # tests read, so that a change of the README builds nothing.
+              rocksdb-query = final.callCabal2nix "rocksdb-query" testSource c;
             };
           librarySource = lib.fileset.toSource {
             root = ./.;
@@ -72,8 +72,11 @@
             default = hs.rocksdb-query;
             inherit (dev) dev-tests release-tests docs;
           };
+          # `nix flake check` builds the package, so it runs the tests
+          checks.default = hs.rocksdb-query;
         });
     in {
       packages = lib.mapAttrs (_: s: s.packages) perSystem;
+      checks = lib.mapAttrs (_: s: s.checks) perSystem;
     };
 }
