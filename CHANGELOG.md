@@ -9,29 +9,31 @@ and this project adheres to the
 
 ### Added
 
-- `flake.nix`, for the tests and the documentation with Nix: the package,
-  whose build runs the tests, and a development shell (`nix develop`), in
-  which `haskell-dev --nix` runs Cabal without Hackage.
-  The test suite is now named `spec`, the name `haskell-dev test` runs.
+- `flake.nix`: the package (its build runs the tests) and a development shell
+  (`nix develop`) for Cabal without Hackage.
 
 ### Removed
+
 - `retrieveCommon`, `matchRecursiveList` and `matchRecursive` are no longer
-  exported from `Database.RocksDB.Query`. They were internal, and nothing
-  used them.
+  exported from `Database.RocksDB.Query`. They were internal, and nothing used
+  them.
 
 ### Changed
-- The boilerplate `Setup.hs` is gone (the build type is Simple).
-- The README no longer carries the table of timings of 0.7.0 (the changelog
-  of 0.7.0 has them) and no longer names haskoin-node, which is retired.
+
+- The test suite is named `spec`, the name `haskell-dev test` runs.
+- `Setup.hs` is gone (the build type is Simple).
+- The README is shorter, drops the table of timings of 0.7.0 (the changelog of
+  0.7.0 has them), and its quick start now compiles: it names the value types
+  that `retrieve` and `matchingAsList` read.
 - The package asks for `base >= 4.14` (GHC 8.10), which `ImportQualifiedPost`
   needs, not `base >= 4.7`.
-- CI runs through the workflow that the Haskell packages of jprupp share in
+- CI runs through the workflow shared by jprupp's Haskell packages in
   [jprupp/tools](https://github.com/jprupp/tools), with the check of
   `stack.yaml` for local paths (`check-stack-paths`).
-- The tests take a second where they took six: the helper that makes a run
-  of keys for a test went through four billion numbers for an empty run
-  before it found it empty. Seven tests that repeated others were removed;
-  the column-family lists have 600 entries instead of 30,000.
+- The tests take a second where they took six: the helper that makes a run of
+  keys went through four billion numbers for an empty run before it found it
+  empty. Seven tests that repeated others were removed; the column-family
+  lists have 600 entries instead of 30,000.
 
 ## 0.7.0 - 2026-11-15
 ### Changed
