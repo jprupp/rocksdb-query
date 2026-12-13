@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to the
 [Haskell Package Versioning Policy](https://pvp.haskell.org/).
 
-## Unreleased
+## 0.8.0 - Unreleased
 
 ### Added
 
@@ -14,7 +14,7 @@ and this project adheres to the
 
 ### Removed
 
-- `retrieveCommon`, `matchRecursiveList` and `matchRecursive` are no longer
+- `retrieveCommon`, `matchRecursive` and `matchRecursiveList` are no longer
   exported from `Database.RocksDB.Query`. They were internal, and nothing used
   them.
 
