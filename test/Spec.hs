@@ -118,7 +118,7 @@ recordSpec =
     it "reads a record" $ \db -> do
       r <- retrieve db (KeyTwo 1 2)
       r `shouldBe` Just "Hello First World Again!"
-    it "query and skip" $ \db -> do
+    it "reads a list from a key on" $ \db -> do
       let ex = (KeyTwo 2 2, "Hello Second World Again!")
       rs <-
         matchingSkipAsList

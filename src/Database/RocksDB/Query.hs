@@ -7,8 +7,6 @@
 -- Copyright   : Haskoin Developers
 -- License     : MIT
 -- Maintainer  : jprupp@protonmail.ch
--- Stability   : experimental
--- Portability : POSIX
 --
 -- Query functions to make interaction with RocksDB stores easier and safer.
 --
@@ -45,6 +43,8 @@
 --   rather than returning 'Maybe' or 'Either'. If data written by your own
 --   program cannot be read back, the program is wrong, and carrying on would
 --   only spread the damage.
+--
+-- = Schema
 --
 -- Keys and values are Haskell types with 'Serialize' instances from the
 -- @cereal@ package. They are encoded with 'encode' before being written and
@@ -122,11 +122,6 @@ module Database.RocksDB.Query
     firstMatchingSkipCF,
     matching,
     matchingSkip,
-
-    -- * Internal
-    retrieveCommon,
-    matchRecursiveList,
-    matchRecursive,
   )
 where
 
@@ -248,7 +243,7 @@ decodeEntry (key_bytes, value_bytes) = do
   value <- either error return (decode value_bytes)
   return (key, value)
 
--- | Internal function to collect, from the current position of the iterator,
+-- | Collect, from the current position of the iterator,
 -- every entry whose key starts with the encoding of the given key. Stops at the
 -- first entry that does not match.
 --
@@ -270,8 +265,7 @@ matchRecursiveList base it = go []
       if more then go acc' else return (reverse acc')
     chunk = chunkOf (encode base) chunkMost
 
--- | Internal function for recursively matching a key. Like
--- 'matchRecursiveList', but streams the entries through a conduit.
+-- | Like 'matchRecursiveList', but streams the entries through a conduit.
 --
 -- It reads a chunk, yields its entries one by one, and reads the next chunk
 -- only when the consumer asks for more: nothing is read for a consumer that
@@ -294,7 +288,7 @@ matchRecursive base it = go chunkFirst
       when more $ go (min chunkMost (n * 4))
     base_bytes = encode base
 
--- | Internal function to read the entry that the iterator is on, if its key
+-- | Read the entry that the iterator is on, if its key
 -- starts with the encoding of the given key.
 --
 -- It reads the one entry in place, with no call that moves the iterator: a
@@ -315,9 +309,9 @@ matchFirst base it =
       iterGetError it >>= mapM_ (ioError . userError . ("firstMatching: " <>) . C.unpack)
       return Nothing
 
--- | Pass a short key to filter all the elements whose key prefix match it. Use
--- a sum type for keys that allows to create a version of the key that
--- serializes to a prefix of a full key.
+-- | Stream every entry whose key starts with the encoding of the given short
+-- key. A key type with a short and a full constructor, where the short one
+-- serializes to a prefix of the full one, makes this possible:
 --
 -- > data MyKey = ShortKey String | FullKey String String deriving Show
 -- > instance Serialize MyKey where

@@ -2,7 +2,8 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
-and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
+and this project adheres to the
+[Haskell Package Versioning Policy](https://pvp.haskell.org/).
 
 ## Unreleased
 
@@ -13,6 +14,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   which `haskell-dev --nix` runs Cabal without Hackage.
   The test suite is now named `spec`, the name `haskell-dev test` runs.
 
+### Removed
+- `retrieveCommon`, `matchRecursiveList` and `matchRecursive` are no longer
+  exported from `Database.RocksDB.Query`. They were internal, and nothing
+  used them.
+
 ### Changed
 - The boilerplate `Setup.hs` is gone (the build type is Simple).
 - The README no longer carries the table of timings of 0.7.0 (the changelog
@@ -21,15 +27,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   needs, not `base >= 4.7`.
 - CI runs through the workflow that the Haskell packages of jprupp share in
   [jprupp/tools](https://github.com/jprupp/tools), with the check of
-  `stack.yaml` for local paths (`check-stack-paths`) and the cache of the
-  Nix build kept per release of nixpkgs.
+  `stack.yaml` for local paths (`check-stack-paths`).
 - The tests take a second where they took six: the helper that makes a run
   of keys for a test went through four billion numbers for an empty run
-  before it found it empty. Seven tests go, each one that another test of
-  the same function makes: the records of a prefix at the end and in the
-  middle, streamed, of a prefix with no key, the first of a prefix, a list
-  that ends with the data, values larger than a chunk; the lists of a
-  column family are of 600 entries, where they were of 30,000.
+  before it found it empty. Seven tests that repeated others were removed;
+  the column-family lists have 600 entries instead of 30,000.
 
 ## 0.7.0 - 2026-11-15
 ### Changed

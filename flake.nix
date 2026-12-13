@@ -28,7 +28,6 @@
           overlay = final: prev:
             let
               hackage = pkg: ver: sha256: final.callHackageDirect { inherit pkg ver sha256; } { };
-              c = { };
             in {
               # stack.yaml's extra-deps
               rocksdb-haskell-jprupp = hl.dontCheck (hackage "rocksdb-haskell-jprupp" "2.8.0"
@@ -36,7 +35,7 @@
               # Nix runs the tests of the package in its build (doCheck, the
               # default of nixpkgs). The source is only what the build and the
               # tests read, so that a change of the README builds nothing.
-              rocksdb-query = final.callCabal2nix "rocksdb-query" testSource c;
+              rocksdb-query = final.callCabal2nix "rocksdb-query" testSource { };
             };
           librarySource = lib.fileset.toSource {
             root = ./.;
