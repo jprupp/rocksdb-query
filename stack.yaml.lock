@@ -5,12 +5,12 @@
 
 packages:
 - completed:
-    hackage: rocksdb-haskell-jprupp-2.8.0@sha256:3b864483e8c3b343e52c379f102d89b1bd99e75c34c689889624d0e10ef6eee2,2475
+    hackage: rocksdb-haskell-jprupp-2.8.1@sha256:c3ad129b25ff04885afa321d6601b968e3b8f5b98addc6158301ce1b3cf5a414,2475
     pantry-tree:
-      sha256: 4abd30edc4fcbde8255664e9a4a26f6e343b88457013cc0af59c259e153719b1
+      sha256: 6bf898c484843663d2edbdfc9df45db49dfbb2f1240d3152f3f4001fa9c525dc
       size: 1021
   original:
-    hackage: rocksdb-haskell-jprupp-2.8.0
+    hackage: rocksdb-haskell-jprupp-2.8.1
 snapshots:
 - completed:
     sha256: 2c234e9f6c9b52dbbd8e0c369dd55e275f1c143474d4a984a000588d37306e2c

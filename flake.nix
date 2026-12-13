@@ -30,8 +30,8 @@
               hackage = pkg: ver: sha256: final.callHackageDirect { inherit pkg ver sha256; } { };
             in {
               # stack.yaml's extra-deps
-              rocksdb-haskell-jprupp = hl.dontCheck (hackage "rocksdb-haskell-jprupp" "2.8.0"
-                "sha256-UrspKGzTQ29cgUEu1ww16EL5QxnFecpjRYSO7SLW8do=");
+              rocksdb-haskell-jprupp = hl.dontCheck (hackage "rocksdb-haskell-jprupp" "2.8.1"
+                "sha256-nJSUTBRnpUCUoESBUfMzT3HJrWQdaaMGawin3PdrzZI=");
               # Nix runs the tests of the package in its build (doCheck, the
               # default of nixpkgs). The source is only what the build and the
               # tests read, so that a change of the README builds nothing.

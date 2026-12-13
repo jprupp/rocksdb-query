@@ -66,7 +66,7 @@ dependencies:
 
 or in the `build-depends` of your `.cabal` file. If your Stack snapshot lacks
 them or has older ones, add `rocksdb-query-0.7.0` and
-`rocksdb-haskell-jprupp-2.8.0` to `extra-deps` in `stack.yaml`. You open and
+`rocksdb-haskell-jprupp-2.8.1` to `extra-deps` in `stack.yaml`. You open and
 close the database with rocksdb-haskell-jprupp, and write the `Serialize`
 instances with cereal.
 

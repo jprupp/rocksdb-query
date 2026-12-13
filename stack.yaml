@@ -1,6 +1,6 @@
 resolver: nightly-2026-11-07
 extra-deps:
-  - rocksdb-haskell-jprupp-2.8.0
+  - rocksdb-haskell-jprupp-2.8.1
 nix:
   packages:
     - rocksdb
