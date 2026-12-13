@@ -28,8 +28,6 @@
           overlay = final: prev:
             let
               hackage = pkg: ver: sha256: final.callHackageDirect { inherit pkg ver sha256; } { };
-              # a revision of Hackage: the hash of the revised .cabal
-              revised = revision: cabal: hl.overrideCabal { inherit revision; editedCabalFile = cabal; };
               c = { };
             in {
               # stack.yaml's extra-deps

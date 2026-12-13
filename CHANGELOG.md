@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   The test suite is now named `spec`, the name `haskell-dev test` runs.
 
 ### Changed
+- The boilerplate `Setup.hs` is gone (the build type is Simple).
 - The README no longer carries the table of timings of 0.7.0 (the changelog
   of 0.7.0 has them) and no longer names haskoin-node, which is retired.
 - The package asks for `base >= 4.14` (GHC 8.10), which `ImportQualifiedPost`
