@@ -30,6 +30,7 @@ three things:
 - [Usage guide](#usage-guide)
 - [API overview](#api-overview)
 - [Designing keys](#designing-keys)
+- [Building and testing](#building-and-testing)
 - [Development](#development)
 - [Related projects](#related-projects)
 - [License](#license)
@@ -49,7 +50,7 @@ questions like "all the orders of this customer" without a query language.
 
 It was written for [Haskoin](https://github.com/jprupp/haskoin-store), whose
 indices of the Bitcoin block chain are all modelled this way. It is small on
-purpose: about thirty functions, all thin wrappers over
+purpose: about twenty functions, all thin wrappers over
 [rocksdb-haskell-jprupp](https://github.com/jprupp/rocksdb-haskell).
 
 ## Design principles
@@ -60,7 +61,7 @@ purpose: about thirty functions, all thin wrappers over
   control. That matters, because the byte order of keys decides what a prefix
   query returns and in which order.
 - **Sorted keys instead of indices.** RocksDB has no secondary indices. A key
-  that starts with what you look records up by turns a lookup into a seek and a
+  that starts with what you look them up by turns a lookup into a seek and a
   short scan. Prefix queries make that pattern a one-liner.
 - **Corrupt data is a bug.** If your program cannot decode data it wrote, it
   stops with `error` instead of handing you a `Left` to ignore. Carrying on
@@ -340,15 +341,7 @@ rocksdb-haskell-jprupp:
   entry yielded.
 - **`firstMatching`** and its variants read one entry and move nowhere.
 
-The lists are also built without using stack for each entry. Seconds to read
-a list with `matchingAsList`, on four cores, before and after both changes:
-
-| Entries | Threads | 0.6.1 | 0.7.0 |
-| ------- | ------- | ----- | ----- |
-| 2,000   | 1       | 0.005 | 0.001 |
-| 2,000   | 16      | 0.048 | 0.006 |
-| 200,000 | 1       | 0.54  | 0.12  |
-| 200,000 | 16      | 4.8   | 0.92  |
+The lists are also built without using stack for each entry.
 
 If RocksDB fails to read, with a corrupt block for instance, the queries
 throw an `IOError`. They do not return what they had as if the data ended
@@ -431,11 +424,10 @@ nix develop -c cabal haddock   # the Haddock pages
 ```sh
 git clone https://github.com/jprupp/rocksdb-query.git
 cd rocksdb-query
-
-stack build                        # build the library
-stack test                         # run the tests
-stack haddock --no-haddock-deps    # build the API documentation
 ```
+
+[Building and testing](#building-and-testing) says how to build the library,
+run the tests and build the API documentation.
 
 With `stack --nix`, the `nix` section of `stack.yaml` provides RocksDB.
 
@@ -460,9 +452,8 @@ Pull requests are welcome.
 
 - [rocksdb-haskell-jprupp](https://github.com/jprupp/rocksdb-haskell) is the
   RocksDB binding underneath.
-- [haskoin-node](https://github.com/jprupp/haskoin-node) and
-  [haskoin-store](https://github.com/jprupp/haskoin-store) store their headers
-  and indices with this library.
+- [haskoin-store](https://github.com/jprupp/haskoin-store) stores its
+  indices with this library.
 
 ## License
 

@@ -16,7 +16,7 @@ category:            Database
 description:         Please see the README on GitHub at <https://github.com/jprupp/rocksdb-query#readme>
 
 dependencies:
-  - base >= 4.7 && < 5
+  - base >= 4.14 && < 5
   - cereal
   - rocksdb-haskell-jprupp >= 2.8.0
 

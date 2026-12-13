@@ -38,7 +38,7 @@
 --
 -- * __Prefix queries are the main way to read sets.__ RocksDB has no
 --   secondary indices or queries, but it keeps keys sorted. A schema whose keys
---   start with what you look records up by turns "all orders of a customer"
+--   start with what you look them up by turns "all orders of a customer"
 --   into one seek and a short scan.
 --
 -- * __Corrupt data is a bug, not an outcome.__ Decoding failures call 'error'

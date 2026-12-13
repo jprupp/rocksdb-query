@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   The test suite is now named `spec`, the name `haskell-dev test` runs.
 
 ### Changed
+- The README no longer carries the table of timings of 0.7.0 (the changelog
+  of 0.7.0 has them) and no longer names haskoin-node, which is retired.
+- The package asks for `base >= 4.14` (GHC 8.10), which `ImportQualifiedPost`
+  needs, not `base >= 4.7`.
 - CI runs through the workflow that the Haskell packages of jprupp share in
   [jprupp/tools](https://github.com/jprupp/tools), with the check of
   `stack.yaml` for local paths (`check-stack-paths`) and the cache of the
@@ -68,7 +72,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Improvements to rocksdb-haskell-jprupp package.
 
 ## 0.4.2
-### Adedd
+### Added
 - Forgot to add retrieval using column families.
 
 ## 0.4.1
@@ -82,7 +86,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## 0.3.2
 ### Changed
 - Use MIT license.
-- Udate dependencies.
+- Update dependencies.
 
 ## 0.3.1
 ### Changed
@@ -119,4 +123,4 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Typeclasses for key/value pairs, base keys and key seekers.
 - Functions for creating, updating, deleting records.
 - Functions for retrieving multiple records.
-- Fuunctions for streaming records.
+- Functions for streaming records.
