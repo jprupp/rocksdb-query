@@ -141,7 +141,7 @@ import Database.RocksDB as R
 -- is why it is a separate class.
 class Key key
 
--- | Class for types that are corresponding database key and value. It has no
+-- | Class for pairs of types that are a database key and its value. It has no
 -- methods; an instance states that values of type @value@ are stored under keys
 -- of type @key@. Functions that read or write values require it.
 --
@@ -330,7 +330,7 @@ matchFirst base it =
 -- In this example the @ShortKey@ is serialized to the prefix of the only
 -- element in the database, which is then returned. Since the @get@ function of
 -- the 'Serialize' instance for @MyKey@ only understands how to deserialize a
--- @FullKey@, then that is what is returned.
+-- @FullKey@, that is what is returned.
 --
 -- The iterator is moved to the first key at or after the prefix, and the
 -- conduit yields entries until it finds a key that does not start with the
@@ -360,8 +360,8 @@ matching it base = do
   liftIO (iterSeek it (encode base))
   matchRecursive base it
 
--- | Like 'matching', but skip to the second key passed as argument, or after if
--- there is no entry for the second key.
+-- | Like 'matching', but skip to the second key passed as argument, or to the
+-- next key after it if there is no entry for the second key.
 --
 -- This is useful for pagination: pass the last key seen in the previous page
 -- (or the key just after it) as the second argument. The second key should
