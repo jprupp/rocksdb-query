@@ -29,8 +29,8 @@
             let
               hackage = pkg: ver: sha256: final.callHackageDirect { inherit pkg ver sha256; } { };
             in {
-              # stack.yaml's extra-deps
-              rocksdb-haskell-jprupp = hl.dontCheck (hackage "rocksdb-haskell-jprupp" "2.8.1"
+              # nixpkgs has 2.3.0; rocksdb-query needs >= 2.8.0 (its bounds), so this release from Hackage
+              rocksdb-haskell-jprupp = (hackage "rocksdb-haskell-jprupp" "2.8.1"
                 "sha256-nJSUTBRnpUCUoESBUfMzT3HJrWQdaaMGawin3PdrzZI=");
               # Nix runs the tests of the package in its build (doCheck, the
               # default of nixpkgs). The source is only what the build and the
