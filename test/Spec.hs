@@ -18,7 +18,7 @@ module Main (main) where
 
 import Conduit
 import Control.Applicative
-import Control.Exception (ErrorCall, evaluate)
+import Control.Exception (evaluate)
 import Control.Monad
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
@@ -163,7 +163,7 @@ everyWay :: DB -> KeyRun -> IO [[(KeyRun, ByteString)]]
 everyWay db base =
   sequence
     [ matchingAsList db base,
-      withIter db $ \it -> runConduit $ matching it base .| sinkList
+      withIter db $ \iter -> runConduit $ matching iter base .| sinkList
     ]
 
 chunkSpec :: SpecWith DB
@@ -178,10 +178,10 @@ chunkSpec =
     it "streams a hundred thousand records" $ \db -> do
       insertRun db Nothing 1 100000
       insertRun db Nothing 2 10
-      withIter db $ \it -> do
-        rs <- runConduit $ matching it (KeyRunBase 1) .| sinkList
+      withIter db $ \iter -> do
+        rs <- runConduit $ matching iter (KeyRunBase 1) .| sinkList
         rs `shouldBe` run 1 100000
-        n <- runConduit $ stream it (KeyRunBase 1) .| lengthC
+        n <- runConduit $ stream iter (KeyRunBase 1) .| lengthC
         n `shouldBe` (100000 :: Int)
     it "reads lists of several chunks from a key on, in a column family" $ \db -> do
       -- the length of a list is for the tests above: here the column family
@@ -192,8 +192,8 @@ chunkSpec =
       rs `shouldBe` drop 123 (run 1 600)
       rs' <- matchingAsListCF db (other db) (KeyRunBase 1)
       rs' `shouldBe` run 1 600
-      rs'' <- withIterCF db (other db) $ \it ->
-        runConduit $ matchingSkip it (KeyRunBase 1) (KeyRun 1 7) .| sinkList
+      rs'' <- withIterCF db (other db) $ \iter ->
+        runConduit $ matchingSkip iter (KeyRunBase 1) (KeyRun 1 7) .| sinkList
       rs'' `shouldBe` drop 7 (run 1 600)
       list db (KeyRunBase 1) `shouldReturn` []
     it "ends a list where its prefix ends, wherever the chunks end" $ \db -> do
@@ -210,24 +210,24 @@ chunkSpec =
         first `shouldBe` (if count == 0 then Nothing else Just (KeyRun g 0, runValue g 0))
     it "reads only a little ahead of a consumer that stops" $ \db -> do
       insertRun db Nothing 1 1000
-      withIter db $ \it -> do
-        rs <- runConduit $ matching it (KeyRunBase 1) .| takeC 3 .| sinkList
+      withIter db $ \iter -> do
+        rs <- runConduit $ matching iter (KeyRunBase 1) .| takeC 3 .| sinkList
         rs `shouldBe` take 3 (run 1 1000)
         -- the first chunk is of 16 entries, and no other was read
-        iterKey it `shouldReturn` Just (encode (KeyRun 1 16))
-        rs' <- runConduit $ matching it (KeyRunBase 1) .| takeC 17 .| sinkList
+        iterKey iter `shouldReturn` Just (encode (KeyRun 1 16))
+        rs' <- runConduit $ matching iter (KeyRunBase 1) .| takeC 17 .| sinkList
         rs' `shouldBe` take 17 (run 1 1000)
         -- the second is of 64
-        iterKey it `shouldReturn` Just (encode (KeyRun 1 80))
+        iterKey iter `shouldReturn` Just (encode (KeyRun 1 80))
     it "decodes an entry only when a consumer gets to it" $ \db -> do
       insertRun db Nothing 1 3
       -- a value that is not a ByteString: its length says more bytes than
       -- there are
       R.put db (encode (KeyRun 1 3)) (B.pack [0, 0, 0, 0, 0, 0, 0, 9, 1, 2, 3])
-      withIter db $ \it -> do
-        rs <- runConduit $ matching it (KeyRunBase 1) .| takeC 3 .| sinkList
+      withIter db $ \iter -> do
+        rs <- runConduit $ matching iter (KeyRunBase 1) .| takeC 3 .| sinkList
         rs `shouldBe` run 1 3
-        runConduit (stream it (KeyRunBase 1) .| sinkList) `shouldThrow` anyErrorCall
+        runConduit (stream iter (KeyRunBase 1) .| sinkList) `shouldThrow` anyErrorCall
       list db (KeyRunBase 1) `shouldThrow` anyErrorCall
       firstMatching db (KeyRunBase 1) `shouldReturn` Just (KeyRun 1 0, runValue 1 0)
       firstFrom db (KeyRunBase 1) (KeyRun 1 3) `shouldThrow` anyErrorCall
@@ -240,8 +240,6 @@ chunkSpec =
       n `shouldBe` 1000
       rs `shouldBe` run 1 1000
   where
-    anyErrorCall :: Selector ErrorCall
-    anyErrorCall = const True
     -- the queries at the types of a run, for where nothing else says them
     list :: DB -> KeyRun -> IO [(KeyRun, ByteString)]
     list = matchingAsList

@@ -15,6 +15,10 @@ category:            Database
 
 description:         Please see the README on GitHub at <https://github.com/jprupp/rocksdb-query#readme>
 
+ghc-options:
+  - -Wall
+  - -Wcompat
+
 dependencies:
   - base >= 4.14 && < 5
   - cereal
