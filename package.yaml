@@ -21,15 +21,15 @@ ghc-options:
 
 dependencies:
   - base >= 4.14 && < 5
-  - cereal
-  - rocksdb-haskell-jprupp >= 2.8.0
+  - cereal < 0.6
+  - rocksdb-haskell-jprupp >= 2.8.0 && < 2.10
 
 library:
   source-dirs: src
   dependencies:
-    - bytestring
-    - conduit
-    - data-default
+    - bytestring < 0.13
+    - conduit < 1.4
+    - data-default < 0.9
 
 tests:
   spec:
@@ -42,9 +42,9 @@ tests:
       - -rtsopts
       - '"-with-rtsopts=-N -K1m"'
     dependencies:
-      - bytestring
-      - conduit
-      - data-default
+      - bytestring < 0.13
+      - conduit < 1.4
+      - data-default < 0.9
       - rocksdb-query
-      - hspec
-      - temporary
+      - hspec < 2.12
+      - temporary < 1.4
