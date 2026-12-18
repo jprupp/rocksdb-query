@@ -1,4 +1,4 @@
-resolver: nightly-2026-11-07
+resolver: nightly-2026-12-18
 extra-deps:
   - rocksdb-haskell-jprupp-2.9.0
 nix:
