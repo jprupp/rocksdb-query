@@ -5,6 +5,21 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to the
 [Haskell Package Versioning Policy](https://pvp.haskell.org/).
 
+## Unreleased
+
+### Changed
+
+- **Breaking:** keys and values are serialized with
+  [persist](https://hackage.haskell.org/package/persist) (`Data.Persist`), not
+  cereal. Every function that took `Serialize key` or `Serialize value` takes
+  `Persist key` or `Persist value`. rocksdb-query writes exactly the bytes that
+  `encode` of your instance gives, so write the same bytes in your `Persist`
+  instances as in your `Serialize` ones and a database keeps working. persist's own instances differ from
+  cereal's: its fixed-width integers are little-endian (use `putBE` and `getBE`
+  for key parts that must sort numerically) and its lengths are `Int`s. The
+  package depends on `persist` and no longer on `cereal`.
+- The version is 0.9.0 (not yet released).
+
 ## 0.8.0 - 2026-12-15
 
 ### Added

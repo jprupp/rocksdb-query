@@ -1,6 +1,7 @@
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE ImportQualifiedPost #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- |
 -- Tests of "Database.RocksDB.Query" against a real RocksDB, in temporary
@@ -17,13 +18,12 @@
 module Main (main) where
 
 import Conduit
-import Control.Applicative
 import Control.Exception (evaluate)
 import Control.Monad
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.Default
-import Data.Serialize as S
+import Data.Persist as P
 import Data.Word
 import Database.RocksDB as R
 import Database.RocksDB.Query
@@ -52,33 +52,37 @@ instance KeyValue KeyOne String
 
 instance KeyValue KeyRun ByteString
 
-instance Serialize KeyOne where
+-- | Read the tag byte of a key type.
+tagged :: Word8 -> Get ()
+tagged expected = do
+  tag <- P.get
+  when (tag /= expected) (fail "the tag of another key type")
+
+instance Persist KeyOne where
   put (KeyOne x) = do
-    putWord8 0x01
-    S.put x
+    P.put (0x01 :: Word8)
+    putBE x
   get = do
-    getWord8 >>= guard . (== 0x01)
-    KeyOne <$> S.get
+    tagged 0x01
+    KeyOne <$> getBE
 
-instance Serialize KeyTwo where
+instance Persist KeyTwo where
   put k = do
-    putWord8 0x02
+    P.put (0x02 :: Word8)
     case k of
-      KeyTwoBase x -> S.put x
-      KeyTwo x y -> S.put x >> S.put y
-  get =
-    (guard . (== 0x02) =<< getWord8)
-      >> KeyTwo <$> S.get <*> S.get <|> KeyTwoBase <$> S.get
+      KeyTwoBase x -> putBE x
+      KeyTwo x y -> putBE x >> putBE y
+  get = tagged 0x02 >> KeyTwo <$> getBE <*> getBE
 
-instance Serialize KeyRun where
+instance Persist KeyRun where
   put k = do
-    putWord8 0x03
+    P.put (0x03 :: Word8)
     case k of
-      KeyRunBase g -> S.put g
-      KeyRun g n -> S.put g >> S.put n
+      KeyRunBase g -> putBE g
+      KeyRun g n -> putBE g >> putBE n
   get = do
-    getWord8 >>= guard . (== 0x03)
-    KeyRun <$> S.get <*> S.get
+    tagged 0x03
+    KeyRun <$> getBE <*> getBE
 
 main :: IO ()
 main = hspec $ do
@@ -126,6 +130,11 @@ recordSpec =
           (KeyTwoBase 2)
           (KeyTwo 2 2)
       rs `shouldBe` [ex]
+    it "writes keys and values as the Persist instances say, byte for byte" $ \db -> do
+      insert db (KeyTwo 1 258) "x"
+      R.get db (B.pack [0x02, 0, 0, 0, 1, 0, 0, 1, 2]) `shouldReturn` Just (encode ("x" :: String))
+      insert db (KeyOne 0x01020304) "y"
+      R.get db (B.pack [0x01, 1, 2, 3, 4]) `shouldReturn` Just (encode ("y" :: String))
     it "reads the first record from a key on" $ \db -> do
       r <- firstMatchingSkip db (KeyTwoBase 1) (KeyTwo 1 2)
       r `shouldBe` Just (KeyTwo 1 2, "Hello First World Again!")
@@ -223,7 +232,7 @@ chunkSpec =
       insertRun db Nothing 1 3
       -- a value that is not a ByteString: its length says more bytes than
       -- there are
-      R.put db (encode (KeyRun 1 3)) (B.pack [0, 0, 0, 0, 0, 0, 0, 9, 1, 2, 3])
+      R.put db (encode (KeyRun 1 3)) (encode (9 :: Int) <> B.pack [1, 2, 3])
       withIter db $ \iter -> do
         rs <- runConduit $ matching iter (KeyRunBase 1) .| takeC 3 .| sinkList
         rs `shouldBe` run 1 3

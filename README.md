@@ -8,7 +8,7 @@ top of [rocksdb-haskell-jprupp](https://github.com/jprupp/rocksdb-haskell) and
 adds three things:
 
 - Keys and values are any types with a
-  [cereal](https://hackage.haskell.org/package/cereal) `Serialize` instance.
+  [persist](https://hackage.haskell.org/package/persist) `Persist` instance.
 - Empty type classes tie each key type to its value type, so the compiler stops
   you from reading a value of the wrong type.
 - Prefix queries fetch every record whose key starts with a short key, as a list
@@ -37,7 +37,7 @@ seek and a short scan, and prefix queries make that a one-liner.
 
 Two rules to know:
 
-- **You own the bytes.** Serialization is a `Serialize` instance that you
+- **You own the bytes.** Serialization is a `Persist` instance that you
   control. The byte order of keys decides what a prefix query returns, and in
   which order.
 - **Corrupt data is a bug.** If your program cannot decode data it wrote, it
@@ -58,17 +58,17 @@ Then add the packages to your dependencies, in `package.yaml`:
 
 ```yaml
 dependencies:
-  - cereal
   - data-default
+  - persist
   - rocksdb-haskell-jprupp
   - rocksdb-query
 ```
 
 or in the `build-depends` of your `.cabal` file. If your Stack snapshot lacks
-them or has older ones, add `rocksdb-query-0.7.0` and
+them or has older ones, add `rocksdb-query-0.9.0` and
 `rocksdb-haskell-jprupp-2.8.1` to `extra-deps` in `stack.yaml`. You open and
-close the database with rocksdb-haskell-jprupp, and write the `Serialize`
-instances with cereal.
+close the database with rocksdb-haskell-jprupp, and write the `Persist`
+instances with persist.
 
 ## Quick start
 
@@ -80,7 +80,7 @@ Orders keyed by customer, then by order number. It creates a database in
 {-# LANGUAGE MultiParamTypeClasses #-}
 
 import Data.Default (def)
-import Data.Serialize (Serialize (..))
+import Data.Persist (Persist (..), getBE, putBE)
 import Data.Word (Word32)
 import Database.RocksDB (Config (..), withDB)
 import Database.RocksDB.Query
@@ -94,14 +94,15 @@ data OrderKey
 data Order = Order {item :: String, qty :: Int}
   deriving (Show, Generic)
 
-instance Serialize Order
+instance Persist Order
 
 -- The short key must serialize to a prefix of the full key, so write this
--- instance by hand instead of deriving it.
-instance Serialize OrderKey where
-  put (OrderKey c o) = put c >> put o
-  put (OrderKeyS c) = put c
-  get = OrderKey <$> get <*> get
+-- instance by hand instead of deriving it. Numbers are big-endian, so that
+-- keys sort numerically.
+instance Persist OrderKey where
+  put (OrderKey c o) = putBE c >> putBE o
+  put (OrderKeyS c) = putBE c
+  get = OrderKey <$> getBE <*> getBE
 
 instance Key OrderKey
 
@@ -231,16 +232,20 @@ things up by. Then:
   only needs to decode the full key:
 
   ```haskell
-  instance Serialize OrderKey where
-    put (OrderKey c o) = putWord8 0x01 >> put c >> put o
-    put (OrderKeyS c) = putWord8 0x01 >> put c
-    get = getWord8 >>= guard . (== 0x01) >> OrderKey <$> get <*> get
+  instance Persist OrderKey where
+    put (OrderKey c o) = put (0x01 :: Word8) >> putBE c >> putBE o
+    put (OrderKeyS c) = put (0x01 :: Word8) >> putBE c
+    get = do
+      tag <- get :: Get Word8
+      when (tag /= 0x01) (fail "not an OrderKey")
+      OrderKey <$> getBE <*> getBE
   ```
 
 - **Fixed-width, big-endian numbers** (`Word32`, `Word64`) for parts that you
-  sort or range over: cereal writes them in that order, so they sort
-  numerically. Variable-length encodings do not, and signed integers do not
-  either (negative numbers sort after positive ones).
+  sort or range over: write them with `putBE` and `getBE`. persist's own
+  instances are little-endian, which does not sort numerically.
+  Variable-length encodings do not sort either, and neither do signed integers
+  (negative numbers sort after positive ones).
 - **Newest first:** store an inverted value, such as `maxBound - time`.
 - **Keep data and indices in step** by writing them in one `writeBatch`, so a
   crash cannot leave one without the other. A key can carry everything and have
