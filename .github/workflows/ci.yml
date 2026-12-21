@@ -16,3 +16,4 @@ jobs:
     with:
       apt-packages: librocksdb-dev
       werror: true
+      test-timing: true
