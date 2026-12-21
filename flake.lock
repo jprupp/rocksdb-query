@@ -19,17 +19,17 @@
     "rocksdb-haskell": {
       "flake": false,
       "locked": {
-        "lastModified": 1797860820,
-        "narHash": "sha256-5ol611SUgC96Qmu4dIsZykB34+sPHdpZL4RlAnDUU48=",
+        "lastModified": 1797890643,
+        "narHash": "sha256-ziCSLQSDa+YHytlK9IjTXyDhmk/KNHaNOIcSMMR4+GI=",
         "owner": "jprupp",
         "repo": "rocksdb-haskell",
-        "rev": "92c139aab306f2f227e5dccbbfb322b8b4bbcef9",
+        "rev": "76b1ff75eda08a84d10a70793f62b6341b420ec6",
         "type": "github"
       },
       "original": {
         "owner": "jprupp",
         "repo": "rocksdb-haskell",
-        "rev": "92c139aab306f2f227e5dccbbfb322b8b4bbcef9",
+        "rev": "76b1ff75eda08a84d10a70793f62b6341b420ec6",
         "type": "github"
       }
     },

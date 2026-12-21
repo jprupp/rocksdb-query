@@ -16,7 +16,7 @@
     # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its master. At its
     # release, take it from Hackage again.
     rocksdb-haskell = {
-      url = "github:jprupp/rocksdb-haskell/92c139aab306f2f227e5dccbbfb322b8b4bbcef9";
+      url = "github:jprupp/rocksdb-haskell/76b1ff75eda08a84d10a70793f62b6341b420ec6";
       flake = false;
     };
   };

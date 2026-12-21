@@ -3,7 +3,7 @@ extra-deps:
   # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its master. At its
   # release, replace this entry with rocksdb-haskell-jprupp-3.0.0.
   - git: https://github.com/jprupp/rocksdb-haskell
-    commit: 92c139aab306f2f227e5dccbbfb322b8b4bbcef9
+    commit: 76b1ff75eda08a84d10a70793f62b6341b420ec6
 nix:
   packages:
     - rocksdb
