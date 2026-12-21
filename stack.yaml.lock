@@ -3,14 +3,7 @@
 # For more information, please see the documentation at:
 #   https://docs.haskellstack.org/en/stable/topics/lock_files
 
-packages:
-- completed:
-    hackage: rocksdb-haskell-jprupp-2.9.0@sha256:faf3ac832066bee75835278538545faa7223f1b5bf143f8ad91047482364d579,2515
-    pantry-tree:
-      sha256: 4ed9e9f5c91c5eb02427c0da5fced139ca9cf520065edd5b6205d665eba8eaf7
-      size: 975
-  original:
-    hackage: rocksdb-haskell-jprupp-2.9.0
+packages: []
 snapshots:
 - completed:
     sha256: cf86d5a01ea6dca9f1d2350e5cfa944ab23a94e0b84fd02e6368861b24c42172
