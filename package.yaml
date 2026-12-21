@@ -22,14 +22,13 @@ ghc-options:
 dependencies:
   - base >= 4.14 && < 5
   - persist >= 1.0 && < 1.1
-  - rocksdb-haskell-jprupp >= 2.8.0 && < 2.10
+  - rocksdb-haskell-jprupp >= 3.0.0 && < 3.1
 
 library:
   source-dirs: src
   dependencies:
     - bytestring < 0.13
     - conduit < 1.4
-    - data-default < 0.9
 
 tests:
   spec:
@@ -44,7 +43,6 @@ tests:
     dependencies:
       - bytestring < 0.13
       - conduit < 1.4
-      - data-default < 0.9
       - rocksdb-query
       - hspec < 2.12
       - temporary < 1.4

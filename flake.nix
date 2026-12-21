@@ -13,9 +13,15 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # lib.haskellFlake, which makes the outputs
     tools.url = "github:jprupp/tools";
+    # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its drop-sc-dd branch. At its
+    # release, take it from Hackage again.
+    rocksdb-haskell = {
+      url = "github:jprupp/rocksdb-haskell/84a5b7b245a4dd94b9542c703f2dd29462de6681";
+      flake = false;
+    };
   };
 
-  outputs = { self, nixpkgs, tools }: tools.lib.haskellFlake {
+  outputs = { self, nixpkgs, tools, rocksdb-haskell }: tools.lib.haskellFlake {
     inherit nixpkgs;
     name = "rocksdb-query";
     root = ./.;
@@ -23,12 +29,8 @@
     tests = [ ./test ];
     perSystem = pkgs: {
       overlay = final: prev: {
-        # nixpkgs has 2.3.0; rocksdb-query needs >= 2.8.0 (its bounds), so this release from Hackage
-        rocksdb-haskell-jprupp = final.callHackageDirect {
-          pkg = "rocksdb-haskell-jprupp";
-          ver = "2.8.1";
-          sha256 = "sha256-nJSUTBRnpUCUoESBUfMzT3HJrWQdaaMGawin3PdrzZI=";
-        } { };
+        # nixpkgs has 2.3.0; rocksdb-query needs 3.0.0
+        rocksdb-haskell-jprupp = final.callCabal2nix "rocksdb-haskell-jprupp" rocksdb-haskell { };
       };
     };
   };

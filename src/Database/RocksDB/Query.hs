@@ -132,7 +132,6 @@ import Conduit
 import Control.Monad
 import Data.ByteString qualified as B
 import Data.ByteString.Char8 qualified as C
-import Data.Default (def)
 import Data.Persist (Persist, decode, encode)
 import Database.RocksDB as R
 
@@ -228,7 +227,7 @@ chunkBytesMost = 1024 * 1024
 -- bytes.
 chunkOf :: B.ByteString -> Int -> ChunkConfig
 chunkOf prefix n =
-  def
+  defaultChunkConfig
     { chunkPrefix = prefix,
       chunkEntries = n,
       chunkBytes = chunkBytesMost
@@ -323,7 +322,7 @@ matchFirst base it =
 -- >   get = FullKey <$> get <*> get
 -- > instance KeyValue MyKey String
 -- > main =
--- >   withDB "test-db" def {createIfMissing = True} $ \db -> do
+-- >   withDB "test-db" defaultConfig {createIfMissing = True} $ \db -> do
 -- >     insert db (FullKey "hello" "world") "despite all my rage"
 -- >     Just record <- withIter db $ \it ->
 -- >       runConduit $ matching it (ShortKey "hello") .| headC

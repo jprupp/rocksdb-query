@@ -18,6 +18,9 @@ and this project adheres to the
   cereal's: its fixed-width integers are little-endian (use `putBE` and `getBE`
   for key parts that must sort numerically) and its lengths are `Int`s. The
   package depends on `persist` and no longer on `cereal`.
+- **Breaking:** rocksdb-haskell-jprupp 3.0.0 is required. It has no `Default` instances:
+  `defaultConfig` and `defaultChunkConfig` take the place of `def`. The package no longer
+  depends on `data-default`.
 - The version is 0.9.0 (not yet released).
 
 ## 0.8.0 - 2026-12-15
