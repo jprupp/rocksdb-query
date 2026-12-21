@@ -22,7 +22,6 @@ import Control.Exception (evaluate)
 import Control.Monad
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
-import Data.Default
 import Data.Persist as P
 import Data.Word
 import Database.RocksDB as R
@@ -95,7 +94,7 @@ withEmpty f =
   withSystemTempDirectory "rocksdb-query-test-" $ \d ->
     withDBCF d cfg [("other", cfg)] f
   where
-    cfg = def {createIfMissing = True, createMissingColumnFamilies = True}
+    cfg = defaultConfig {createIfMissing = True, createMissingColumnFamilies = True}
 
 -- | A new database with the records of 'insertTestRecords'.
 withRecords :: (DB -> IO a) -> IO a

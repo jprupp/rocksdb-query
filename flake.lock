@@ -16,9 +16,27 @@
         "type": "github"
       }
     },
+    "rocksdb-haskell": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797850030,
+        "narHash": "sha256-91o21xZFj0MIsy3fGSI9wdGUD3+8cTqjdS5WJCUAjFE=",
+        "owner": "jprupp",
+        "repo": "rocksdb-haskell",
+        "rev": "469b2a99683749eeec0180ce655b9a56045f9c0d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jprupp",
+        "repo": "rocksdb-haskell",
+        "rev": "469b2a99683749eeec0180ce655b9a56045f9c0d",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
+        "rocksdb-haskell": "rocksdb-haskell",
         "tools": "tools"
       }
     },

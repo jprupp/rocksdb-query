@@ -58,7 +58,6 @@ Then add the packages to your dependencies, in `package.yaml`:
 
 ```yaml
 dependencies:
-  - data-default
   - persist
   - rocksdb-haskell-jprupp
   - rocksdb-query
@@ -66,7 +65,7 @@ dependencies:
 
 or in the `build-depends` of your `.cabal` file. If your Stack snapshot lacks
 them or has older ones, add `rocksdb-query-0.9.0` and
-`rocksdb-haskell-jprupp-2.8.1` to `extra-deps` in `stack.yaml`. You open and
+`rocksdb-haskell-jprupp-3.0.0` to `extra-deps` in `stack.yaml`. You open and
 close the database with rocksdb-haskell-jprupp, and write the `Persist`
 instances with persist.
 
@@ -79,7 +78,6 @@ Orders keyed by customer, then by order number. It creates a database in
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 
-import Data.Default (def)
 import Data.Persist (Persist (..), getBE, putBE)
 import Data.Word (Word32)
 import Database.RocksDB (Config (..), withDB)
@@ -109,7 +107,7 @@ instance Key OrderKey
 instance KeyValue OrderKey Order
 
 main :: IO ()
-main = withDB "/tmp/orders" def {createIfMissing = True} $ \db -> do
+main = withDB "/tmp/orders" defaultConfig {createIfMissing = True} $ \db -> do
   insert db (OrderKey 1 100) (Order "apple" 3)
   writeBatch
     db
