@@ -13,10 +13,10 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # lib.haskellFlake, which makes the outputs
     tools.url = "github:jprupp/tools";
-    # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its drop-sc-dd branch. At its
+    # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its master. At its
     # release, take it from Hackage again.
     rocksdb-haskell = {
-      url = "github:jprupp/rocksdb-haskell/84a5b7b245a4dd94b9542c703f2dd29462de6681";
+      url = "github:jprupp/rocksdb-haskell/92c139aab306f2f227e5dccbbfb322b8b4bbcef9";
       flake = false;
     };
   };

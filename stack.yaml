@@ -1,9 +1,9 @@
 resolver: nightly-2026-12-18
 extra-deps:
-  # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its drop-sc-dd branch. At its
+  # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its master. At its
   # release, replace this entry with rocksdb-haskell-jprupp-3.0.0.
   - git: https://github.com/jprupp/rocksdb-haskell
-    commit: 84a5b7b245a4dd94b9542c703f2dd29462de6681
+    commit: 92c139aab306f2f227e5dccbbfb322b8b4bbcef9
 nix:
   packages:
     - rocksdb
