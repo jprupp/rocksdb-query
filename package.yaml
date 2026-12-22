@@ -21,7 +21,7 @@ ghc-options:
 
 dependencies:
   - base >= 4.14 && < 5
-  - persist >= 1.0 && < 1.1
+  - bytewise >= 0.1 && < 0.2
   - rocksdb-haskell-jprupp >= 3.0.0 && < 3.1
 
 library:

@@ -10,14 +10,14 @@ and this project adheres to the
 ### Changed
 
 - **Breaking:** keys and values are serialized with
-  [persist](https://hackage.haskell.org/package/persist) (`Data.Persist`), not
+  [bytewise](https://github.com/jprupp/bytewise) (`Data.Bytewise`), not
   cereal. Every function that took `Serialize key` or `Serialize value` takes
-  `Persist key` or `Persist value`. rocksdb-query writes exactly the bytes that
-  `encode` of your instance gives, so write the same bytes in your `Persist`
-  instances as in your `Serialize` ones and a database keeps working. persist's own instances differ from
+  `Serial key` or `Serial value`. rocksdb-query writes exactly the bytes that
+  `encode` of your instance gives, so write the same bytes in your `Serial`
+  instances as in your `Serialize` ones and a database keeps working. bytewise's own instances differ from
   cereal's: its fixed-width integers are little-endian (use `putBE` and `getBE`
   for key parts that must sort numerically) and its lengths are `Int`s. The
-  package depends on `persist` and no longer on `cereal`.
+  package depends on `bytewise` and no longer on `cereal`.
 - **Breaking:** rocksdb-haskell-jprupp 3.0.0 is required. It has no `Default` instances:
   `defaultConfig` and `defaultChunkConfig` take the place of `def`. The package no longer
   depends on `data-default`.

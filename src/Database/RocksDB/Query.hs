@@ -29,10 +29,10 @@
 --   @'KeyValue' Key Value@ together say what is stored where. Reading a key as
 --   a type you did not declare for it does not compile.
 --
--- * __Serialization is persist.__ Its encodings of fixed-width integers are
+-- * __Serialization is bytewise.__ Its encodings of fixed-width integers are
 --   little-endian, which does not sort numerically. Write numeric key parts
 --   big-endian, with @putBE@ and @getBE@, so that range scans work. You keep
---   full control over the bytes by writing the 'Persist' instance yourself when
+--   full control over the bytes by writing the 'Serial' instance yourself when
 --   the order matters.
 --
 -- * __Prefix queries are the main way to read sets.__ RocksDB has no
@@ -47,15 +47,15 @@
 --
 -- = Schema
 --
--- Keys and values are Haskell types with 'Persist' instances from the
--- @persist@ package. They are encoded with 'encode' before being written and
+-- Keys and values are Haskell types with 'Serial' instances from the
+-- @bytewise@ package. They are encoded with 'encode' before being written and
 -- decoded with 'decode' after being read. The empty classes 'Key' and
 -- 'KeyValue' tie key types to value types, so that the type checker prevents
 -- reading a value of the wrong type for a key:
 --
 -- @
 -- data UserKey = UserKey Word32
--- instance 'Persist' UserKey where
+-- instance 'Serial' UserKey where
 --   put (UserKey n) = putBE n
 --   get = fmap UserKey getBE
 -- instance 'Key' UserKey
@@ -87,7 +87,7 @@
 -- = Decoding errors
 --
 -- If a stored key or value cannot be decoded, these functions call 'error'.
--- That indicates a bug, such as a mismatch between the 'Persist' instance
+-- That indicates a bug, such as a mismatch between the 'Serial' instance
 -- used to write and to read, or two key types sharing a prefix.
 --
 -- = Column families
@@ -132,7 +132,7 @@ import Conduit
 import Control.Monad
 import Data.ByteString qualified as B
 import Data.ByteString.Char8 qualified as C
-import Data.Persist (Persist, decode, encode)
+import Data.Bytewise (Serial, decode, encode)
 import Database.RocksDB as R
 
 -- | Class for types that are database keys. It has no methods; an instance
@@ -155,7 +155,7 @@ class KeyValue key value
 -- | Read a value from the default column family, or 'Nothing' if not found.
 -- Calls 'error' if the stored value cannot be decoded.
 retrieve ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   DB ->
   key ->
   IO (Maybe value)
@@ -163,7 +163,7 @@ retrieve db = retrieveCommon db Nothing
 
 -- | Like 'retrieve', but read from the given column family.
 retrieveCF ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   DB ->
   ColumnFamily ->
   key ->
@@ -173,7 +173,7 @@ retrieveCF db cf = retrieveCommon db (Just cf)
 -- | Read a value from the default column family, or from a column family if
 -- one is given. Returns 'Nothing' if not found.
 retrieveCommon ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   DB ->
   Maybe ColumnFamily ->
   key ->
@@ -237,7 +237,7 @@ chunkOf prefix n =
 -- value cannot be decoded, when the action runs and not when its result is
 -- looked at.
 decodeEntry ::
-  (Persist key, Persist value) =>
+  (Serial key, Serial value) =>
   (B.ByteString, B.ByteString) ->
   IO (key, value)
 decodeEntry (key_bytes, value_bytes) = do
@@ -255,7 +255,7 @@ decodeEntry (key_bytes, value_bytes) = do
 -- a thread at every foreign call that may block, so a loop that left a frame
 -- there for each entry got slower with every entry it read.
 matchRecursiveList ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   key ->
   Iterator ->
   IO [(key, value)]
@@ -276,8 +276,8 @@ matchRecursiveList base it = go []
 -- decoded is an error only for a consumer that gets as far as it.
 matchRecursive ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   key ->
   Iterator ->
@@ -296,7 +296,7 @@ matchRecursive base it = go chunkFirst
 -- It reads the one entry in place, with no call that moves the iterator: a
 -- chunk would read on past the entry that is wanted.
 matchFirst ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   key ->
   Iterator ->
   IO (Maybe (key, value))
@@ -316,7 +316,7 @@ matchFirst base it =
 -- serializes to a prefix of the full one, makes this possible:
 --
 -- > data MyKey = ShortKey String | FullKey String String deriving Show
--- > instance Persist MyKey where
+-- > instance Serial MyKey where
 -- >   put (ShortKey a)  = put a
 -- >   put (FullKey a b) = put a >> put b
 -- >   get = FullKey <$> get <*> get
@@ -331,7 +331,7 @@ matchFirst base it =
 --
 -- In this example the @ShortKey@ is serialized to the prefix of the only
 -- element in the database, which is then returned. Since the @get@ function of
--- the 'Persist' instance for @MyKey@ only understands how to deserialize a
+-- the 'Serial' instance for @MyKey@ only understands how to deserialize a
 -- @FullKey@, that is what is returned.
 --
 -- The iterator is moved to the first key at or after the prefix, and the
@@ -352,8 +352,8 @@ matchFirst base it =
 -- otherwise look like the end of the data.
 matching ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   Iterator ->
   key ->
@@ -375,8 +375,8 @@ matching it base = do
 -- every entry before it.
 matchingSkip ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   Iterator ->
   key ->
@@ -389,7 +389,7 @@ matchingSkip it base start = do
 -- | Insert a record into the default column family, replacing any previous
 -- value for the key.
 insert ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   DB ->
   key ->
   value ->
@@ -398,7 +398,7 @@ insert db key value = R.put db (encode key) (encode value)
 
 -- | Like 'insert', but write to the given column family.
 insertCF ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   DB ->
   ColumnFamily ->
   key ->
@@ -408,19 +408,19 @@ insertCF db cf key value = R.putCF db cf (encode key) (encode value)
 
 -- | Delete a record from the default column family. Deleting a key that does
 -- not exist is not an error.
-remove :: (Key key, Persist key) => DB -> key -> IO ()
+remove :: (Key key, Serial key) => DB -> key -> IO ()
 remove db key = delete db (encode key)
 
 -- | Like 'remove', but delete from the given column family.
 removeCF ::
-  (Key key, Persist key) =>
+  (Key key, Serial key) =>
   DB -> ColumnFamily -> key -> IO ()
 removeCF db cf key = deleteCF db cf (encode key)
 
 -- | Get the 'BatchOp' to insert a record in the default column family. Use with
 -- 'writeBatch' to apply several changes atomically.
 insertOp ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   key ->
   value ->
   BatchOp
@@ -428,7 +428,7 @@ insertOp key value = R.Put (encode key) (encode value)
 
 -- | Like 'insertOp', but for the given column family.
 insertOpCF ::
-  (KeyValue key value, Persist key, Persist value) =>
+  (KeyValue key value, Serial key, Serial value) =>
   ColumnFamily ->
   key ->
   value ->
@@ -437,11 +437,11 @@ insertOpCF cf key value = R.PutCF cf (encode key) (encode value)
 
 -- | Get the 'BatchOp' to delete a record from the default column family. Use
 -- with 'writeBatch' to apply several changes atomically.
-deleteOp :: (Key key, Persist key) => key -> BatchOp
+deleteOp :: (Key key, Serial key) => key -> BatchOp
 deleteOp key = Del (encode key)
 
 -- | Like 'deleteOp', but for the given column family.
-deleteOpCF :: (Key key, Persist key) => ColumnFamily -> key -> BatchOp
+deleteOpCF :: (Key key, Serial key) => ColumnFamily -> key -> BatchOp
 deleteOpCF cf key = DelCF cf (encode key)
 
 -- | Write a batch to the database atomically. Synonym for 'write'.
@@ -460,8 +460,8 @@ writeBatch = write
 -- entry is all that is wanted.
 firstMatching ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   key ->
@@ -474,8 +474,8 @@ firstMatching db base =
 -- | Like 'firstMatching', but read from the given column family.
 firstMatchingCF ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   ColumnFamily ->
@@ -490,8 +490,8 @@ firstMatchingCF db cf base =
 -- its own iterator.
 firstMatchingSkip ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   key ->
@@ -505,8 +505,8 @@ firstMatchingSkip db base start =
 -- | Like 'firstMatchingSkip', but read from the given column family.
 firstMatchingSkipCF ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   ColumnFamily ->
@@ -527,8 +527,8 @@ firstMatchingSkipCF db cf base start =
 -- or a megabyte, and the time it takes grows in step with its length.
 matchingAsList ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   key ->
@@ -541,8 +541,8 @@ matchingAsList db base =
 -- | Like 'matchingAsList', but read from the given column family.
 matchingAsListCF ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   ColumnFamily ->
@@ -556,8 +556,8 @@ matchingAsListCF db cf base =
 -- | Like 'matchingSkip', but return a list. Opens and closes its own iterator.
 matchingSkipAsList ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   key ->
@@ -571,8 +571,8 @@ matchingSkipAsList db base start =
 -- | Like 'matchingSkipAsList', but read from the given column family.
 matchingSkipAsListCF ::
   ( KeyValue key value,
-    Persist key,
-    Persist value
+    Serial key,
+    Serial value
   ) =>
   DB ->
   ColumnFamily ->

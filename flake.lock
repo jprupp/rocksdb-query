@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "bytewise": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797937304,
+        "narHash": "sha256-fhZ5yzh6mmFD/ntBCfHGCt1P/nfa1b5IqhGXZJWdQqg=",
+        "ref": "first-release",
+        "rev": "d0a14c9c51a26dc2a608a0e8ed30f4748a48e096",
+        "revCount": 4,
+        "type": "git",
+        "url": "file:///home/jprupp/.cache/haskoin-work/serial"
+      },
+      "original": {
+        "ref": "first-release",
+        "type": "git",
+        "url": "file:///home/jprupp/.cache/haskoin-work/serial"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797538450,
@@ -35,6 +52,7 @@
     },
     "root": {
       "inputs": {
+        "bytewise": "bytewise",
         "nixpkgs": "nixpkgs",
         "rocksdb-haskell": "rocksdb-haskell",
         "tools": "tools"

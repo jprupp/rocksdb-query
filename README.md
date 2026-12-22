@@ -8,7 +8,7 @@ top of [rocksdb-haskell-jprupp](https://github.com/jprupp/rocksdb-haskell) and
 adds three things:
 
 - Keys and values are any types with a
-  [persist](https://hackage.haskell.org/package/persist) `Persist` instance.
+  [bytewise](https://github.com/jprupp/bytewise) `Serial` instance.
 - Empty type classes tie each key type to its value type, so the compiler stops
   you from reading a value of the wrong type.
 - Prefix queries fetch every record whose key starts with a short key, as a list
@@ -37,7 +37,7 @@ seek and a short scan, and prefix queries make that a one-liner.
 
 Two rules to know:
 
-- **You own the bytes.** Serialization is a `Persist` instance that you
+- **You own the bytes.** Serialization is a `Serial` instance that you
   control. The byte order of keys decides what a prefix query returns, and in
   which order.
 - **Corrupt data is a bug.** If your program cannot decode data it wrote, it
@@ -58,7 +58,7 @@ Then add the packages to your dependencies, in `package.yaml`:
 
 ```yaml
 dependencies:
-  - persist
+  - bytewise
   - rocksdb-haskell-jprupp
   - rocksdb-query
 ```
@@ -66,8 +66,8 @@ dependencies:
 or in the `build-depends` of your `.cabal` file. If your Stack snapshot lacks
 them or has older ones, add `rocksdb-query-0.9.0` and
 `rocksdb-haskell-jprupp-3.0.0` to `extra-deps` in `stack.yaml`. You open and
-close the database with rocksdb-haskell-jprupp, and write the `Persist`
-instances with persist.
+close the database with rocksdb-haskell-jprupp, and write the `Serial`
+instances with bytewise.
 
 ## Quick start
 
@@ -75,29 +75,29 @@ Orders keyed by customer, then by order number. It creates a database in
 `/tmp/orders` and prints the records it reads back:
 
 ```haskell
-{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 
-import Data.Persist (Persist (..), getBE, putBE)
+import Data.Bytewise (Serial (..), getBE, putBE)
 import Data.Word (Word32)
 import Database.RocksDB (Config (..), withDB)
 import Database.RocksDB.Query
-import GHC.Generics (Generic)
 
 data OrderKey
   = OrderKey Word32 Word32 -- customer, order
   | OrderKeyS Word32 -- customer only: a prefix of OrderKey
-  deriving (Show, Generic)
+  deriving (Show)
 
 data Order = Order {item :: String, qty :: Int}
-  deriving (Show, Generic)
+  deriving (Show)
 
-instance Persist Order
+instance Serial Order where
+  put (Order i q) = put i >> put q
+  get = Order <$> get <*> get
 
 -- The short key must serialize to a prefix of the full key, so write this
 -- instance by hand instead of deriving it. Numbers are big-endian, so that
 -- keys sort numerically.
-instance Persist OrderKey where
+instance Serial OrderKey where
   put (OrderKey c o) = putBE c >> putBE o
   put (OrderKeyS c) = putBE c
   get = OrderKey <$> getBE <*> getBE
@@ -230,7 +230,7 @@ things up by. Then:
   only needs to decode the full key:
 
   ```haskell
-  instance Persist OrderKey where
+  instance Serial OrderKey where
     put (OrderKey c o) = put (0x01 :: Word8) >> putBE c >> putBE o
     put (OrderKeyS c) = put (0x01 :: Word8) >> putBE c
     get = do
@@ -240,7 +240,7 @@ things up by. Then:
   ```
 
 - **Fixed-width, big-endian numbers** (`Word32`, `Word64`) for parts that you
-  sort or range over: write them with `putBE` and `getBE`. persist's own
+  sort or range over: write them with `putBE` and `getBE`. bytewise's own
   instances are little-endian, which does not sort numerically.
   Variable-length encodings do not sort either, and neither do signed integers
   (negative numbers sort after positive ones).

@@ -19,9 +19,14 @@
       url = "github:jprupp/rocksdb-haskell/c1fc144330cc7a18b619e8a42f289ba70783c80f";
       flake = false;
     };
+    # LOCAL until pushed
+    bytewise = {
+      url = "git+file:///home/jprupp/.cache/haskoin-work/serial?ref=first-release";
+      flake = false;
+    };
   };
 
-  outputs = { self, nixpkgs, tools, rocksdb-haskell }: tools.lib.haskellFlake {
+  outputs = { self, nixpkgs, tools, rocksdb-haskell, bytewise }: tools.lib.haskellFlake {
     inherit nixpkgs;
     name = "rocksdb-query";
     root = ./.;
@@ -31,6 +36,7 @@
       overlay = final: prev: {
         # nixpkgs has 2.3.0; rocksdb-query needs 3.0.0
         rocksdb-haskell-jprupp = final.callCabal2nix "rocksdb-haskell-jprupp" rocksdb-haskell { };
+        bytewise = final.callCabal2nix "bytewise" bytewise { };
       };
     };
   };

@@ -22,7 +22,7 @@ import Control.Exception (evaluate)
 import Control.Monad
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
-import Data.Persist as P
+import Data.Bytewise as P
 import Data.Word
 import Database.RocksDB as R
 import Database.RocksDB.Query
@@ -57,7 +57,7 @@ tagged expected = do
   tag <- P.get
   when (tag /= expected) (fail "the tag of another key type")
 
-instance Persist KeyOne where
+instance Serial KeyOne where
   put (KeyOne x) = do
     P.put (0x01 :: Word8)
     putBE x
@@ -65,7 +65,7 @@ instance Persist KeyOne where
     tagged 0x01
     KeyOne <$> getBE
 
-instance Persist KeyTwo where
+instance Serial KeyTwo where
   put k = do
     P.put (0x02 :: Word8)
     case k of
@@ -73,7 +73,7 @@ instance Persist KeyTwo where
       KeyTwo x y -> putBE x >> putBE y
   get = tagged 0x02 >> KeyTwo <$> getBE <*> getBE
 
-instance Persist KeyRun where
+instance Serial KeyRun where
   put k = do
     P.put (0x03 :: Word8)
     case k of
@@ -129,7 +129,7 @@ recordSpec =
           (KeyTwoBase 2)
           (KeyTwo 2 2)
       rs `shouldBe` [ex]
-    it "writes keys and values as the Persist instances say, byte for byte" $ \db -> do
+    it "writes keys and values as the Serial instances say, byte for byte" $ \db -> do
       insert db (KeyTwo 1 258) "x"
       R.get db (B.pack [0x02, 0, 0, 0, 1, 0, 0, 1, 2]) `shouldReturn` Just (encode ("x" :: String))
       insert db (KeyOne 0x01020304) "y"
