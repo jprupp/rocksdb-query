@@ -21,7 +21,7 @@
     };
     # LOCAL until pushed
     bytewise = {
-      url = "git+file:///home/jprupp/.cache/haskoin-work/serial?ref=first-release";
+      url = "github:jprupp/bytewise/24d32c4d9c6ea5b01bea4259b2478687bc2e41a7";
       flake = false;
     };
   };
