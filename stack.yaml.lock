@@ -3,10 +3,32 @@
 # For more information, please see the documentation at:
 #   https://docs.haskellstack.org/en/stable/topics/lock_files
 
-packages: []
+packages:
+- completed:
+    commit: 2b475887a9b7224ac4cfdc46ec2c26b0b33dae31
+    git: https://github.com/jprupp/rocksdb-haskell
+    name: rocksdb-haskell-jprupp
+    pantry-tree:
+      sha256: 651885d5ad1906750273cc7fde63ae862c719645051698e5c066bcc68005db8f
+      size: 1450
+    version: 3.0.0
+  original:
+    commit: 2b475887a9b7224ac4cfdc46ec2c26b0b33dae31
+    git: https://github.com/jprupp/rocksdb-haskell
+- completed:
+    commit: fe45fa16a74f89222ec010f3986bed4ff486966f
+    git: https://github.com/jprupp/bytewise
+    name: bytewise
+    pantry-tree:
+      sha256: 73cb7bc173849413bb1210cb74380a3eb2569eed358d654e4e4d1db753eb7965
+      size: 1145
+    version: 0.1.0
+  original:
+    commit: fe45fa16a74f89222ec010f3986bed4ff486966f
+    git: https://github.com/jprupp/bytewise
 snapshots:
 - completed:
-    sha256: cf86d5a01ea6dca9f1d2350e5cfa944ab23a94e0b84fd02e6368861b24c42172
-    size: 850117
-    url: https://raw.githubusercontent.com/commercialhaskell/stackage-snapshots/master/nightly/2026/12/18.yaml
-  original: nightly-2026-12-18
+    sha256: 3bc8c23e8f97673eeee4bde6df07a2e7ab4afca00e4c75a653dff4194554a21c
+    size: 657607
+    url: https://raw.githubusercontent.com/commercialhaskell/stackage-snapshots/master/nightly/2026/12/26.yaml
+  original: nightly-2026-12-26

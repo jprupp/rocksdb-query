@@ -1,4 +1,4 @@
-resolver: nightly-2026-12-18
+resolver: nightly-2026-12-26
 extra-deps:
   # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its master. At its
   # release, replace this entry with rocksdb-haskell-jprupp-3.0.0.
