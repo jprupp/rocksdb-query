@@ -3,27 +3,27 @@
     "bytewise": {
       "flake": false,
       "locked": {
-        "lastModified": 1798048950,
-        "narHash": "sha256-8urDeu5g9jbhrbAqSBQShzEYzufFCj4TnJstYGGdx28=",
+        "lastModified": 1798327588,
+        "narHash": "sha256-v/RyqfWl1XuSjsj3REFvrCoE7YeHPMJ98e8HYyRC6J8=",
         "owner": "jprupp",
         "repo": "bytewise",
-        "rev": "fe45fa16a74f89222ec010f3986bed4ff486966f",
+        "rev": "cd07ecdc6c05714a00aa9627bf8fa719561c0c48",
         "type": "github"
       },
       "original": {
         "owner": "jprupp",
         "repo": "bytewise",
-        "rev": "fe45fa16a74f89222ec010f3986bed4ff486966f",
+        "rev": "cd07ecdc6c05714a00aa9627bf8fa719561c0c48",
         "type": "github"
       }
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797538450,
-        "narHash": "sha256-L+QR2/Mrnz3s/osFfYnHwhWvRuLm4gRwi0CdcWtnN8Y=",
+        "lastModified": 1797992934,
+        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d33083e70a19ddc785e800fe616d5458c4651efb",
+        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
         "type": "github"
       },
       "original": {
@@ -36,17 +36,17 @@
     "rocksdb-haskell": {
       "flake": false,
       "locked": {
-        "lastModified": 1797952250,
-        "narHash": "sha256-+xZUwz1f1jGApxwHshKV1i/SWaFB5yR5MYJQCE0L+tg=",
+        "lastModified": 1798327588,
+        "narHash": "sha256-X7GZNPkNmZjQGQ7tiQyAgywMBQar617P5FEJujy9grc=",
         "owner": "jprupp",
         "repo": "rocksdb-haskell",
-        "rev": "2b475887a9b7224ac4cfdc46ec2c26b0b33dae31",
+        "rev": "51de3807f468b7110fab71c259f13dfa4f75d5e3",
         "type": "github"
       },
       "original": {
         "owner": "jprupp",
         "repo": "rocksdb-haskell",
-        "rev": "2b475887a9b7224ac4cfdc46ec2c26b0b33dae31",
+        "rev": "51de3807f468b7110fab71c259f13dfa4f75d5e3",
         "type": "github"
       }
     },
