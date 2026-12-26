@@ -16,12 +16,12 @@
     # TEMPORARY: rocksdb-haskell-jprupp 3.0.0, from its master. At its
     # release, take it from Hackage again.
     rocksdb-haskell = {
-      url = "github:jprupp/rocksdb-haskell/2b475887a9b7224ac4cfdc46ec2c26b0b33dae31";
+      url = "github:jprupp/rocksdb-haskell/51de3807f468b7110fab71c259f13dfa4f75d5e3";
       flake = false;
     };
     # from its master, until its release
     bytewise = {
-      url = "github:jprupp/bytewise/fe45fa16a74f89222ec010f3986bed4ff486966f";
+      url = "github:jprupp/bytewise/cd07ecdc6c05714a00aa9627bf8fa719561c0c48";
       flake = false;
     };
   };
